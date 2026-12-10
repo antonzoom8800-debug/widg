@@ -10,16 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack and fix Java string literals
+      - name: Unpack and patch Java literals
         run: |
           unzip -o sochi_schedule_widget_apk.zip
-          python3 -c '
-          p = "app/src/main/java/ru/sochi/schedulewidget/MainActivity.java"
-          s = open(p, encoding="utf-8").read()
-          s = s.replace("\"\n + l.note;", "\"\\n📝 \" + l.note;")
-          s = s.replace("full + \"\n + date.toString()", "full + \"\\n\" + date.toString()")
-          open(p, "w", encoding="utf-8").write(s)
-          '
+          FILE="app/src/main/java/ru/sochi/schedulewidget/MainActivity.java"
+          sed -i 's/label += "\\n📝 "/label += "\\n";/g' "$FILE"
+          sed -i ':a;N;$!ba;s/label += "\n📝 " + l.note;/label += "\\n📝 " + l.note;/g' "$FILE"
+          sed -i ':a;N;$!ba;s/tvName.setText(full + "\n" + date.toString());/tvName.setText(full + "\\n" + date.toString());/g' "$FILE"
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
       - uses: actions/setup-java@v4
